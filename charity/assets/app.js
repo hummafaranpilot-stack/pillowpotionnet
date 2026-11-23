@@ -129,7 +129,7 @@ $('#currencyToggle').addEventListener('click', (e) => {
 $('#fabIncome').addEventListener('click', () => {
   $('#incomeForm').reset();
   $('#incomeDate').value = todayISO();
-  $('#incomePercent').value = 5;
+  $('#incomePercent').value = 7;
   $('#incomeResult').hidden = true;
   incomeCurrency = 'USD';
   document.querySelectorAll('.ct-btn').forEach(b => b.classList.toggle('active', b.dataset.currency === 'USD'));
