@@ -3,161 +3,187 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f6f8">
 <title>Charity Tracker</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=3">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=4">
 </head>
 <body>
 
 <div class="app">
   <header class="topbar">
-    <div class="brand">
-      <span class="brand-mark" aria-hidden="true">&#10084;</span>
-      <h1>Charity Tracker</h1>
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 20s-7-4.3-9-8.6A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 5.2C19 15.7 12 20 12 20Z" fill="currentColor"/></svg>
+        </span>
+        <h1>Charity</h1>
+      </div>
+      <div class="sync-pill"><span class="dot" id="syncDot"></span><span id="syncLabel">Syncing&hellip;</span></div>
     </div>
-    <div class="sync-dot"><span class="dot" id="syncDot"></span><span id="syncLabel">Syncing&hellip;</span></div>
   </header>
 
   <main class="content">
     <div class="layout">
       <div class="layout-main">
-        <section class="balance-card">
-          <div class="balance-top">
-            <div class="eyebrow">Available to give</div>
-            <span class="balance-badge">7% rule</span>
+
+        <section class="hero">
+          <div class="hero-top">
+            <span class="hero-label">Available to give</span>
+            <span class="hero-badge">7% rule</span>
           </div>
           <div class="amount" id="availableAmount">Rs 0</div>
-          <dl class="split">
-            <div class="split-item">
-              <dt>Set aside</dt>
-              <dd id="totalCharity">Rs 0</dd>
+
+          <div class="progress" aria-hidden="true">
+            <div class="progress-bar" id="givenProgress"></div>
+          </div>
+          <div class="hero-stats">
+            <div class="stat">
+              <span class="stat-label">Set aside</span>
+              <span class="stat-value" id="totalCharity">Rs 0</span>
             </div>
-            <div class="split-item">
-              <dt>Already sent</dt>
-              <dd id="totalSent">Rs 0</dd>
+            <div class="stat">
+              <span class="stat-label">Already sent</span>
+              <span class="stat-value" id="totalSent">Rs 0</span>
             </div>
-          </dl>
+          </div>
+
+          <div class="hero-actions">
+            <button class="btn btn-light" id="fabIncome">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+              Add income
+            </button>
+            <button class="btn btn-ghost-light" id="fabSend">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h12M12 6l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Send charity
+            </button>
+          </div>
         </section>
 
-        <nav class="shortcut-row" aria-label="Quick actions">
-          <button class="shortcut" id="fabIncome">
-            <span class="shortcut-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-            </span>
-            Add income
-          </button>
-          <button class="shortcut" id="fabSend">
-            <span class="shortcut-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none"><path d="M4 12h13M11 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </span>
-            Send charity
-          </button>
-          <a class="shortcut" href="#incomeList">
-            <span class="shortcut-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="3" stroke="currentColor" stroke-width="2"/><path d="M8 9h8M8 13h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-            </span>
-            Income
-          </a>
-          <a class="shortcut" href="#paymentList">
-            <span class="shortcut-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none"><path d="M12 21s-7.5-4.6-9.7-9A5.4 5.4 0 0 1 12 6a5.4 5.4 0 0 1 9.7 6c-2.2 4.4-9.7 9-9.7 9Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-            </span>
-            Given
-          </a>
-        </nav>
-
-        <section class="list-block">
-          <div class="list-head">
-            <h2 class="section-label">Income entries</h2>
+        <section class="analytics">
+          <div class="an-head">
+            <div>
+              <h2>Analytics</h2>
+              <span class="an-range" id="anRange">&nbsp;</span>
+            </div>
+            <span class="an-tz">PKT</span>
           </div>
-          <div id="incomeList"></div>
+          <div class="period-tabs" id="periodTabs">
+            <button type="button" data-period="thisWeek" class="active">This week</button>
+            <button type="button" data-period="lastWeek">Last week</button>
+            <button type="button" data-period="thisMonth">This month</button>
+            <button type="button" data-period="lastMonth">Last month</button>
+          </div>
+          <div class="an-stats">
+            <div class="an-stat">
+              <span class="an-label"><span class="an-dot recv"></span>Receiving</span>
+              <span class="an-value" id="anRecv">Rs 0</span>
+              <span class="an-sub" id="anRecvSub">&nbsp;</span>
+            </div>
+            <div class="an-stat">
+              <span class="an-label"><span class="an-dot send"></span>Sending</span>
+              <span class="an-value" id="anSend">Rs 0</span>
+              <span class="an-sub" id="anSendSub">&nbsp;</span>
+            </div>
+          </div>
+          <button type="button" class="an-toggle" id="anToggle" aria-expanded="false" aria-controls="anChart">
+            <span id="anToggleLabel">Show graph</span>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="an-chart" id="anChart" hidden>
+            <div class="an-legend">
+              <span><span class="an-dot recv"></span>Receiving</span>
+              <span><span class="an-dot send"></span>Sending</span>
+              <span class="an-legend-note">Running total</span>
+            </div>
+            <div id="anSvg"></div>
+          </div>
         </section>
 
-        <section class="list-block">
-          <div class="list-head">
-            <h2 class="section-label">Charity sent</h2>
+        <section class="panel">
+          <div class="tabs" role="tablist">
+            <button class="tab active" role="tab" data-tab="income" aria-selected="true">
+              Income <span class="tab-count" id="incomeCount">0</span>
+            </button>
+            <button class="tab" role="tab" data-tab="payments" aria-selected="false">
+              Given <span class="tab-count" id="paymentCount">0</span>
+            </button>
           </div>
-          <div id="paymentList"></div>
+          <div class="tab-panel" data-panel="income" id="incomeList"></div>
+          <div class="tab-panel" data-panel="payments" id="paymentList" hidden></div>
         </section>
       </div>
-
-      <aside class="layout-side">
-        <section class="info-card">
-          <h2>How this works</h2>
-          <ol>
-            <li>Log every payment you receive, in USD or PKR.</li>
-            <li>A share of it (7% by default) is set aside automatically at the live exchange rate.</li>
-            <li>Send that balance to a cause whenever you&rsquo;re ready, and track where it went.</li>
-          </ol>
-        </section>
-        <section class="info-card info-card-muted">
-          <h2>Why 7%</h2>
-          <p>A fixed, consistent share keeps giving simple to follow &mdash; no end-of-year math, no guessing what&rsquo;s already been set aside.</p>
-        </section>
-      </aside>
     </div>
   </main>
 </div>
 
 <!-- Add Income Modal -->
 <div class="modal-overlay" id="incomeModal">
-  <div class="modal-sheet">
-    <div class="grabber"></div>
+  <div class="modal-sheet" role="dialog" aria-labelledby="incomeTitle">
     <form id="incomeForm">
       <div class="sheet-header">
-        <button type="button" class="sheet-btn cancel" id="incomeCancel">Cancel</button>
-        <h2>Add income</h2>
-        <button type="submit" class="sheet-btn save" id="incomeSave" disabled>Save</button>
+        <h2 id="incomeTitle">Add income</h2>
+        <button type="button" class="icon-btn" id="incomeCancel" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
       </div>
 
-      <div class="form-section-title">Source</div>
-      <div class="field-group">
+      <div class="sheet-body">
+        <div class="form-row">
+          <label class="field">
+            <span class="field-label">Source</span>
+            <input type="text" id="incomeSource" placeholder="Freelance, salary&hellip;" required>
+          </label>
+          <label class="field">
+            <span class="field-label">Date</span>
+            <input type="date" id="incomeDate" required>
+          </label>
+        </div>
+
         <div class="field">
-          <label for="incomeSource">Source name</label>
-          <input type="text" id="incomeSource" placeholder="Freelance, salary&hellip;" required>
+          <div class="field-label-row">
+            <span class="field-label">Amount received</span>
+            <div class="segmented" id="currencyToggle">
+              <button type="button" class="ct-btn active" data-currency="USD">USD</button>
+              <button type="button" class="ct-btn" data-currency="PKR">PKR</button>
+            </div>
+          </div>
+          <div class="input-affix">
+            <span class="affix" id="incomeAmountPrefix">USD</span>
+            <input type="number" id="incomeAmount" placeholder="0.00" step="0.01" min="0" inputmode="decimal" required>
+          </div>
         </div>
+
         <div class="field">
-          <label for="incomeDate">Date</label>
-          <input type="date" id="incomeDate" required>
+          <span class="field-label">Charity share</span>
+          <div class="chips" id="incomeQuickPercent">
+            <button type="button" data-pct="7" class="active">7%</button>
+            <button type="button" data-pct="10">10%</button>
+            <button type="button" data-pct="25">25%</button>
+            <button type="button" data-pct="50">50%</button>
+            <button type="button" data-pct="100">100%</button>
+          </div>
+          <div class="input-affix">
+            <span class="affix">Custom</span>
+            <input type="number" id="incomePercent" value="7" step="0.5" min="0" max="100" inputmode="decimal" required>
+            <span class="affix affix-end">%</span>
+          </div>
+        </div>
+
+        <div class="rate-pill" id="ratePill"><span class="dot loading"></span> Fetching live exchange rate&hellip;</div>
+
+        <div class="result-card" id="incomeResult" hidden>
+          <div class="r-row"><span>Balance in USD</span><span id="previewBalanceUSD">$0.00</span></div>
+          <div class="r-row"><span>Balance in PKR</span><span id="previewBalancePKR">Rs 0</span></div>
+          <div class="r-row"><span>Charity (<span id="previewPercentLabel">7</span>%)</span><span id="previewCharityUSD">$0.00</span></div>
+          <div class="r-main"><span>Goes to charity</span><span id="previewCharityPKR">Rs 0</span></div>
         </div>
       </div>
 
-      <div class="form-section-title">Amount received</div>
-      <div class="currency-toggle" id="currencyToggle">
-        <button type="button" class="ct-btn active" data-currency="USD">USD</button>
-        <button type="button" class="ct-btn" data-currency="PKR">PKR</button>
-      </div>
-      <div class="field-group">
-        <div class="field field-prefixed">
-          <span class="prefix" id="incomeAmountPrefix">USD</span>
-          <input type="number" id="incomeAmount" placeholder="0.00" step="0.01" min="0" required>
-        </div>
-      </div>
-
-      <div class="form-section-title">Charity share</div>
-      <div class="quick-percent" id="incomeQuickPercent">
-        <button type="button" data-pct="7">7%</button>
-        <button type="button" data-pct="10">10%</button>
-        <button type="button" data-pct="25">25%</button>
-        <button type="button" data-pct="50">50%</button>
-        <button type="button" data-pct="100">100%</button>
-      </div>
-      <div class="field-group">
-        <div class="field field-suffixed">
-          <label for="incomePercent">Give away</label>
-          <input type="number" id="incomePercent" value="7" step="0.5" min="0" max="100" required>
-          <span class="suffix">%</span>
-        </div>
-      </div>
-
-      <div class="rate-pill" id="ratePill"><span class="dot loading"></span> Fetching live exchange rate&hellip;</div>
-      <div class="result-card" id="incomeResult" hidden>
-        <div class="r-row"><span>Balance in USD</span><span id="previewBalanceUSD">$0.00</span></div>
-        <div class="r-row"><span>Balance in PKR</span><span id="previewBalancePKR">Rs 0</span></div>
-        <div class="r-row"><span>Charity (<span id="previewPercentLabel">5</span>%)</span><span id="previewCharityUSD">$0.00</span></div>
-        <div class="r-main"><span>Goes to charity</span><span id="previewCharityPKR">Rs 0</span></div>
+      <div class="sheet-footer">
+        <button type="submit" class="btn btn-primary btn-block" id="incomeSave" disabled>Save income</button>
       </div>
     </form>
   </div>
@@ -165,51 +191,58 @@
 
 <!-- Send Charity Modal -->
 <div class="modal-overlay" id="paymentModal">
-  <div class="modal-sheet">
-    <div class="grabber"></div>
+  <div class="modal-sheet" role="dialog" aria-labelledby="paymentTitle">
     <form id="paymentForm">
       <div class="sheet-header">
-        <button type="button" class="sheet-btn cancel" id="paymentCancel">Cancel</button>
-        <h2>Send charity</h2>
-        <button type="submit" class="sheet-btn save" id="paymentSave" disabled>Save</button>
+        <h2 id="paymentTitle">Send charity</h2>
+        <button type="button" class="icon-btn" id="paymentCancel" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
       </div>
 
-      <div class="avail-banner"><span class="t">Available to give</span><span class="v" id="paymentAvailable">Rs 0</span></div>
+      <div class="sheet-body">
+        <div class="avail-banner">
+          <span class="t">Available to give</span>
+          <span class="v" id="paymentAvailable">Rs 0</span>
+        </div>
 
-      <div class="quick-percent" id="quickPercent">
-        <button type="button" data-pct="25">25%</button>
-        <button type="button" data-pct="50">50%</button>
-        <button type="button" data-pct="75">75%</button>
-        <button type="button" data-pct="100">100%</button>
-      </div>
+        <div class="form-row">
+          <label class="field">
+            <span class="field-label">Who&rsquo;s receiving this</span>
+            <input type="text" id="paymentDestination" placeholder="Edhi Foundation&hellip;" required>
+          </label>
+          <label class="field">
+            <span class="field-label">Date</span>
+            <input type="date" id="paymentDate" required>
+          </label>
+        </div>
 
-      <div class="form-section-title">Destination</div>
-      <div class="field-group">
         <div class="field">
-          <label for="paymentDestination">Who&rsquo;s receiving this</label>
-          <input type="text" id="paymentDestination" placeholder="Edhi Foundation&hellip;" required>
+          <span class="field-label">Amount</span>
+          <div class="chips" id="quickPercent">
+            <button type="button" data-pct="25">25%</button>
+            <button type="button" data-pct="50">50%</button>
+            <button type="button" data-pct="75">75%</button>
+            <button type="button" data-pct="100">All</button>
+          </div>
+          <div class="input-affix">
+            <span class="affix">PKR</span>
+            <input type="number" id="paymentAmount" placeholder="0" step="0.01" min="0" inputmode="decimal" required>
+          </div>
         </div>
-        <div class="field">
-          <label for="paymentDate">Date</label>
-          <input type="date" id="paymentDate" required>
-        </div>
+
+        <div class="warn-text" id="paymentWarn">This is more than what&rsquo;s available &mdash; your balance will go negative until the next income entry covers it.</div>
       </div>
 
-      <div class="form-section-title">Amount</div>
-      <div class="field-group">
-        <div class="field field-prefixed">
-          <span class="prefix">PKR</span>
-          <input type="number" id="paymentAmount" placeholder="0.00" step="0.01" min="0" required>
-        </div>
+      <div class="sheet-footer">
+        <button type="submit" class="btn btn-primary btn-block" id="paymentSave" disabled>Save payment</button>
       </div>
-      <div class="warn-text" id="paymentWarn">This is more than what&rsquo;s available &mdash; your balance will go negative until the next income entry covers it.</div>
-      <div class="hint">This amount is deducted from your available balance once saved. Balance can go negative if you pay ahead of it.</div>
     </form>
   </div>
 </div>
 
 <div class="toast" id="toast"></div>
 
-<script src="assets/app.js"></script>
+<script src="assets/app.js?v=4"></script>
 </body>
 </html>

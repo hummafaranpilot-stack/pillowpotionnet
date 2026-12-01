@@ -51,39 +51,205 @@ async function loadAll() {
 }
 
 /* ---------- Render ---------- */
+const TRASH_ICON = '<svg viewBox="0 0 24 24" fill="none"><path d="M5 7h14M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function render() {
-  const available = state.summary.availablePKR;
+  const { availablePKR: available, totalCharityPKR: total, totalSentPKR: sent } = state.summary;
   $('#availableAmount').textContent = fmtPKR(available);
   $('#availableAmount').classList.toggle('negative', available < 0);
-  $('#totalCharity').textContent = fmtPKR(state.summary.totalCharityPKR);
-  $('#totalSent').textContent = fmtPKR(state.summary.totalSentPKR);
+  $('#totalCharity').textContent = fmtPKR(total);
+  $('#totalSent').textContent = fmtPKR(sent);
 
-  const incomeList = $('#incomeList');
-  incomeList.innerHTML = state.incomes.length ? '' : '<div class="empty">No income entries yet — tap "Add Income" to start</div>';
-  state.incomes.forEach(entry => {
-    const row = document.createElement('div');
-    row.className = 'row-card';
-    row.innerHTML = `
-      <button class="row-delete" data-type="income" data-id="${entry.id}" title="Delete">✕</button>
-      <div class="row-top"><span class="name">${escapeHtml(entry.sourceName)}</span><span class="date">${fmtDate(entry.date)}</span></div>
-      <div class="row-usd">Balance: ${fmtUSD(entry.amountUSD)}</div>
-      <div class="row-charity">
-        <span class="chip">${Number(entry.charityPercent)}% = ${fmtUSD(entry.charityUSD)}</span>
-        <span class="chip pkr">${fmtPKR(entry.charityPKR)} @ ${Number(entry.exchangeRate).toFixed(2)}</span>
-      </div>`;
-    incomeList.appendChild(row);
+  const pct = total > 0 ? Math.min(100, (sent / total) * 100) : (sent > 0 ? 100 : 0);
+  $('#givenProgress').style.width = pct + '%';
+  $('#givenProgress').classList.toggle('over', available < 0);
+
+  $('#incomeCount').textContent = state.incomes.length;
+  $('#paymentCount').textContent = state.payments.length;
+
+  const sumIncomeUSD = state.incomes.reduce((t, i) => t + Number(i.amountUSD), 0);
+  $('#incomeList').innerHTML = state.incomes.length
+    ? `<div class="table-wrap"><table class="entries">
+        <thead><tr>
+          <th>Date</th><th>Source</th><th class="num">Amount</th><th class="num">Share</th><th class="num">Rate</th><th class="num">Charity</th><th class="act"></th>
+        </tr></thead>
+        <tbody>${state.incomes.map(entry => `
+          <tr>
+            <td class="muted">${fmtDate(entry.date)}</td>
+            <td class="name" title="${escapeHtml(entry.sourceName)}">${escapeHtml(entry.sourceName)}</td>
+            <td class="num">${fmtUSD(entry.amountUSD)}</td>
+            <td class="num"><span class="pct-tag">${Number(entry.charityPercent)}%</span></td>
+            <td class="num muted">${Number(entry.exchangeRate).toFixed(2)}</td>
+            <td class="num amt-plus">${fmtPKR(entry.charityPKR)}</td>
+            <td class="act"><button class="row-delete" data-type="income" data-id="${entry.id}" title="Delete" aria-label="Delete">${TRASH_ICON}</button></td>
+          </tr>`).join('')}
+        </tbody>
+        <tfoot><tr>
+          <td colspan="2">Total</td><td class="num">${fmtUSD(sumIncomeUSD)}</td><td></td><td></td><td class="num amt-plus">${fmtPKR(total)}</td><td></td>
+        </tr></tfoot>
+      </table></div>`
+    : '<div class="empty"><strong>No income yet</strong>Tap "Add income" to log your first payment.</div>';
+
+  $('#paymentList').innerHTML = state.payments.length
+    ? `<div class="table-wrap"><table class="entries">
+        <thead><tr>
+          <th>Date</th><th>Destination</th><th class="num">Amount</th><th class="act"></th>
+        </tr></thead>
+        <tbody>${state.payments.map(p => `
+          <tr>
+            <td class="muted">${fmtDate(p.date)}</td>
+            <td class="name" title="${escapeHtml(p.destinationName)}">${escapeHtml(p.destinationName)}</td>
+            <td class="num amt-minus">${fmtPKR(p.amountPKR)}</td>
+            <td class="act"><button class="row-delete" data-type="payment" data-id="${p.id}" title="Delete" aria-label="Delete">${TRASH_ICON}</button></td>
+          </tr>`).join('')}
+        </tbody>
+        <tfoot><tr>
+          <td colspan="2">Total</td><td class="num amt-minus">${fmtPKR(sent)}</td><td></td>
+        </tr></tfoot>
+      </table></div>`
+    : '<div class="empty"><strong>Nothing given yet</strong>Use "Send charity" when you donate.</div>';
+
+  renderAnalytics();
+}
+
+/* ---------- Analytics (dates bucketed in Pakistan time) ---------- */
+let anPeriod = 'thisWeek';
+const DAY = 86400000;
+const isoOf = (d) => d.toISOString().slice(0, 10);
+const utcDate = (iso) => new Date(iso + 'T00:00:00Z');
+
+function pktTodayISO() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Karachi', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+}
+
+function periodRange(period) {
+  const today = utcDate(pktTodayISO());
+  const dow = (today.getUTCDay() + 6) % 7; // Monday = 0
+  const weekStart = new Date(today - dow * DAY);
+  const y = today.getUTCFullYear(), m = today.getUTCMonth();
+  switch (period) {
+    case 'lastWeek':  return { start: new Date(weekStart - 7 * DAY), end: new Date(weekStart - DAY), today };
+    case 'thisMonth': return { start: new Date(Date.UTC(y, m, 1)), end: new Date(Date.UTC(y, m + 1, 0)), today };
+    case 'lastMonth': return { start: new Date(Date.UTC(y, m - 1, 1)), end: new Date(Date.UTC(y, m, 0)), today };
+    default:          return { start: weekStart, end: new Date(+weekStart + 6 * DAY), today };
+  }
+}
+
+const fmtShort = (n) => {
+  const a = Math.abs(n);
+  if (a >= 1e6) return (n / 1e6).toFixed(a >= 1e7 ? 0 : 1).replace(/\.0$/, '') + 'M';
+  if (a >= 1e3) return (n / 1e3).toFixed(a >= 1e4 ? 0 : 1).replace(/\.0$/, '') + 'k';
+  return String(Math.round(n));
+};
+const fmtDay = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+
+function renderAnalytics() {
+  const { start, end, today } = periodRange(anPeriod);
+  const s = isoOf(start), e = isoOf(end);
+  const inRange = (iso) => iso >= s && iso <= e;
+  const incomes = state.incomes.filter(i => inRange(i.date));
+  const payments = state.payments.filter(p => inRange(p.date));
+
+  const recv = incomes.reduce((t, i) => t + Number(i.charityPKR), 0);
+  const income = incomes.reduce((t, i) => t + Number(i.amountUSD) * Number(i.exchangeRate), 0);
+  const send = payments.reduce((t, p) => t + Number(p.amountPKR), 0);
+
+  $('#anRange').textContent = `${fmtDay(start)} – ${fmtDay(end)}`;
+  $('#anRecv').textContent = fmtPKR(recv);
+  $('#anRecvSub').textContent = incomes.length
+    ? `from ${fmtPKR(income)} income · ${incomes.length} ${incomes.length === 1 ? 'entry' : 'entries'}`
+    : 'No income in this period';
+  $('#anSend').textContent = fmtPKR(send);
+  $('#anSendSub').textContent = payments.length
+    ? `${payments.length} ${payments.length === 1 ? 'payment' : 'payments'}`
+    : 'Nothing sent in this period';
+
+  if (!$('#anChart').hidden) drawChart(start, end, today, incomes, payments);
+}
+
+function drawChart(start, end, today, incomes, payments) {
+  const days = Math.round((end - start) / DAY) + 1;
+  const recvDaily = new Array(days).fill(0);
+  const sendDaily = new Array(days).fill(0);
+  const idx = (iso) => Math.round((utcDate(iso) - start) / DAY);
+  incomes.forEach(i => { recvDaily[idx(i.date)] += Number(i.charityPKR); });
+  payments.forEach(p => { sendDaily[idx(p.date)] += Number(p.amountPKR); });
+
+  // Lines stop at today for the current period; past periods run the full length.
+  const lastIdx = Math.min(days - 1, Math.round((today - start) / DAY));
+  const cum = (arr) => { let t = 0; return arr.slice(0, lastIdx + 1).map(v => (t += v)); };
+  const recvCum = cum(recvDaily), sendCum = cum(sendDaily);
+
+  const W = 640, H = 240, padL = 44, padR = 12, padT = 12, padB = 28;
+  const max = Math.max(1, ...recvCum, ...sendCum);
+  const step = Math.pow(10, Math.floor(Math.log10(max)));
+  const yMax = Math.ceil(max / step) * step;
+  const x = (i) => padL + (days === 1 ? 0 : (i / (days - 1)) * (W - padL - padR));
+  const y = (v) => padT + (1 - v / yMax) * (H - padT - padB);
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Receiving vs sending running totals">`;
+  for (let g = 0; g <= 4; g++) {
+    const v = (yMax / 4) * g, yy = y(v).toFixed(1);
+    svg += `<line class="grid" x1="${padL}" x2="${W - padR}" y1="${yy}" y2="${yy}"/>`;
+    svg += `<text class="axis-text" x="${padL - 8}" y="${+yy + 4}" text-anchor="end">${fmtShort(v)}</text>`;
+  }
+  const labelEvery = days <= 7 ? 1 : days <= 16 ? 3 : 5;
+  for (let i = 0; i < days; i++) {
+    if (i % labelEvery !== 0 && i !== days - 1) continue;
+    if (i === days - 2 && (days - 1) % labelEvery !== 0 && labelEvery > 1) continue;
+    const d = new Date(+start + i * DAY);
+    const label = days <= 7 ? d.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }) : d.getUTCDate();
+    svg += `<text class="axis-text" x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="middle">${label}</text>`;
+  }
+  if (lastIdx < days - 1 && lastIdx >= 0) {
+    svg += `<line class="today" x1="${x(lastIdx)}" x2="${x(lastIdx)}" y1="${padT}" y2="${H - padB}"/>`;
+  }
+  if (lastIdx >= 0) {
+    const path = (arr) => arr.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
+    svg += `<path class="area recv" d="${path(recvCum)}L${x(lastIdx)},${y(0)}L${x(0)},${y(0)}Z"/>`;
+    svg += `<path class="line send" d="${path(sendCum)}"/>`;
+    svg += `<path class="line recv" d="${path(recvCum)}"/>`;
+    const dot = (arr, cls, daily, name) => arr.map((v, i) => daily[i]
+      ? `<circle class="pt ${cls}" cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="4"><title>${name} ${fmtDay(new Date(+start + i * DAY))}: +${fmtPKR(daily[i])} (total ${fmtPKR(v)})</title></circle>`
+      : '').join('');
+    svg += dot(sendCum, 'send', sendDaily, 'Sending');
+    svg += dot(recvCum, 'recv', recvDaily, 'Receiving');
+  }
+  svg += '</svg>';
+  $('#anSvg').innerHTML = svg;
+}
+
+$('#periodTabs').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-period]');
+  if (!btn) return;
+  anPeriod = btn.dataset.period;
+  document.querySelectorAll('#periodTabs button').forEach(b => b.classList.toggle('active', b === btn));
+  renderAnalytics();
+});
+
+$('#anToggle').addEventListener('click', () => {
+  const open = $('#anChart').hidden;
+  $('#anChart').hidden = !open;
+  $('#anToggle').setAttribute('aria-expanded', open);
+  $('#anToggleLabel').textContent = open ? 'Hide graph' : 'Show graph';
+  renderAnalytics();
+});
+
+/* ---------- Tabs ---------- */
+document.querySelector('.tabs').addEventListener('click', (e) => {
+  const tab = e.target.closest('.tab');
+  if (!tab) return;
+  document.querySelectorAll('.tab').forEach(t => {
+    const on = t === tab;
+    t.classList.toggle('active', on);
+    t.setAttribute('aria-selected', on);
   });
+  document.querySelectorAll('.tab-panel').forEach(p => { p.hidden = p.dataset.panel !== tab.dataset.tab; });
+});
 
-  const paymentList = $('#paymentList');
-  paymentList.innerHTML = state.payments.length ? '' : '<div class="empty">No payments sent yet</div>';
-  state.payments.forEach(p => {
-    const row = document.createElement('div');
-    row.className = 'row-card row-pay';
-    row.innerHTML = `
-      <button class="row-delete" data-type="payment" data-id="${p.id}" title="Delete">✕</button>
-      <div class="row-top"><span class="name">${escapeHtml(p.destinationName)}</span><span class="date">${fmtDate(p.date)}</span></div>
-      <div class="amt">${fmtPKR(p.amountPKR)}</div>`;
-    paymentList.appendChild(row);
+function syncIncomeChips() {
+  const v = parseFloat($('#incomePercent').value);
+  document.querySelectorAll('#incomeQuickPercent button').forEach(b => {
+    b.classList.toggle('active', parseFloat(b.dataset.pct) === v);
   });
 }
 
@@ -147,6 +313,7 @@ $('#fabSend').addEventListener('click', () => {
   $('#paymentDate').value = todayISO();
   $('#paymentAvailable').textContent = fmtPKR(state.summary.availablePKR);
   $('#paymentWarn').classList.remove('show');
+  document.querySelectorAll('#quickPercent button').forEach(b => b.classList.remove('active'));
   updatePaymentValidity();
   openModal('#paymentModal');
 });
@@ -182,6 +349,7 @@ function updateIncomePreview() {
   $('#incomeSave').disabled = !canSave;
 
   $('#previewPercentLabel').textContent = percent || 0;
+  syncIncomeChips();
 
   if (amountInput > 0 && state.currentRate && percent > 0) {
     const amountUSD = incomeCurrency === 'USD' ? amountInput : amountInput / state.currentRate;
@@ -247,15 +415,19 @@ function updatePaymentValidity() {
   $('#paymentWarn').classList.toggle('show', exceeds && amount > 0);
   $('#paymentSave').disabled = !(amount > 0 && name !== '');
 }
-$('#paymentAmount').addEventListener('input', updatePaymentValidity);
+$('#paymentAmount').addEventListener('input', () => {
+  document.querySelectorAll('#quickPercent button').forEach(b => b.classList.remove('active'));
+  updatePaymentValidity();
+});
 $('#paymentDestination').addEventListener('input', updatePaymentValidity);
 
 $('#quickPercent').addEventListener('click', (e) => {
   const btn = e.target.closest('button[data-pct]');
   if (!btn) return;
   const pct = parseFloat(btn.dataset.pct);
-  const amount = (state.summary.availablePKR * pct) / 100;
+  const amount = Math.max(0, (state.summary.availablePKR * pct) / 100);
   $('#paymentAmount').value = amount.toFixed(2);
+  document.querySelectorAll('#quickPercent button').forEach(b => b.classList.toggle('active', b === btn));
   updatePaymentValidity();
 });
 
