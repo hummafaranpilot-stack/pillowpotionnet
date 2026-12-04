@@ -130,6 +130,12 @@ function periodRange(period) {
     case 'lastWeek':  return { start: new Date(weekStart - 7 * DAY), end: new Date(weekStart - DAY), today };
     case 'thisMonth': return { start: new Date(Date.UTC(y, m, 1)), end: new Date(Date.UTC(y, m + 1, 0)), today };
     case 'lastMonth': return { start: new Date(Date.UTC(y, m - 1, 1)), end: new Date(Date.UTC(y, m, 0)), today };
+    case 'allTime': {
+      const dates = [...state.incomes.map(i => i.date), ...state.payments.map(p => p.date)].sort();
+      const first = dates.length && dates[0] < isoOf(today) ? utcDate(dates[0]) : today;
+      const last = dates.length && dates[dates.length - 1] > isoOf(today) ? utcDate(dates[dates.length - 1]) : today;
+      return { start: first, end: last, today };
+    }
     default:          return { start: weekStart, end: new Date(+weekStart + 6 * DAY), today };
   }
 }
@@ -192,12 +198,14 @@ function drawChart(start, end, today, incomes, payments) {
     svg += `<line class="grid" x1="${padL}" x2="${W - padR}" y1="${yy}" y2="${yy}"/>`;
     svg += `<text class="axis-text" x="${padL - 8}" y="${+yy + 4}" text-anchor="end">${fmtShort(v)}</text>`;
   }
-  const labelEvery = days <= 7 ? 1 : days <= 16 ? 3 : 5;
+  const labelEvery = days <= 7 ? 1 : days <= 16 ? 3 : days <= 31 ? 5 : Math.ceil(days / 6);
   for (let i = 0; i < days; i++) {
     if (i % labelEvery !== 0 && i !== days - 1) continue;
-    if (i === days - 2 && (days - 1) % labelEvery !== 0 && labelEvery > 1) continue;
+    if (i !== days - 1 && labelEvery > 1 && days - 1 - i < labelEvery * 0.6) continue;
     const d = new Date(+start + i * DAY);
-    const label = days <= 7 ? d.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }) : d.getUTCDate();
+    const label = days <= 7 ? d.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' })
+      : days <= 31 ? d.getUTCDate()
+      : fmtDay(d);
     svg += `<text class="axis-text" x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="middle">${label}</text>`;
   }
   if (lastIdx < days - 1 && lastIdx >= 0) {
